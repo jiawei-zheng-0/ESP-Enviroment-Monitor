@@ -14,9 +14,7 @@ dependencies:
   #   # `public` flag doesn't have an effect dependencies of the `main` component.
   #   # All dependencies of `main` are public by default.
   #   public: true
-  espressif/esp-idf-cxx: ^1.0.0
   maxdevhub/bme280-cpp: ^1.0.2
-  espressif/cmake_utilities: "0.*"
   espressif/button: "*"
   nopnop2002/ssd1306:
     path: components/ssd1306/

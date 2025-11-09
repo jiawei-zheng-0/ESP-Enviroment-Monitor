@@ -14,25 +14,15 @@ dependencies:
       type: service
     version: 4.1.4
   espressif/cmake_utilities:
-    component_hash: 351350613ceafba240b761b4ea991e0f231ac7a9f59a9ee901f751bddc0bb18f
+    component_hash: 05165f30922b422b4b90c08845e6d449329b97370fbd06309803d8cb539d79e3
     dependencies:
     - name: idf
       require: private
       version: '>=4.1'
     source:
-      registry_url: https://components.espressif.com/
+      registry_url: https://components.espressif.com
       type: service
-    version: 0.5.3
-  espressif/esp-idf-cxx:
-    component_hash: 2fa63e4e725f0c2d3dd6d99da8a91d404b4b49667088b1be0f336eb9c13ff17f
-    dependencies:
-    - name: idf
-      require: private
-      version: '>=5.0'
-    source:
-      registry_url: https://components.espressif.com/
-      type: service
-    version: 1.0.2-beta
+    version: 1.1.1
   idf:
     source:
       type: idf
@@ -57,11 +47,9 @@ dependencies:
     version: 58881eb222d977d99f120d574b705386078a872e
 direct_dependencies:
 - espressif/button
-- espressif/cmake_utilities
-- espressif/esp-idf-cxx
 - idf
 - maxdevhub/bme280-cpp
 - nopnop2002/ssd1306
-manifest_hash: b950f64da92397b1a4c8f97b8fafcd6d93d32338b050f9a6e42ed9a2e38d3871
+manifest_hash: b1a5b2d049242c96b28830cea30029300b76e1d55b35ac54d5c6f9d23be710b0
 target: esp32
 version: 2.0.0
