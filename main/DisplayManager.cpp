@@ -61,20 +61,20 @@ void DisplayManager::displaySensorData(const SensorData& data)
     // Convert temp to fahrenheit °F = (°C * (9/5)) + 32
     float temp_fahrenheit = (data.temperature * (9.0f / 5.0f)) + 32.0f;
 
-    snprintf(display_buffer_[0].data(), sizeof(display_buffer_[0]), "BME280");
-    snprintf(display_buffer_[1].data(), sizeof(display_buffer_[1]), "------------");
+    snprintf(display_buffer_[0].data(), sizeof(display_buffer_[0]), "Environment Mon");
+    snprintf(display_buffer_[1].data(), sizeof(display_buffer_[1]), "----------------");
     snprintf(display_buffer_[2].data(), sizeof(display_buffer_[2]), "T: %.1fC/%.1fF", data.temperature, temp_fahrenheit);
     snprintf(display_buffer_[3].data(), sizeof(display_buffer_[3]), "H: %.1f%%", data.humidity);
     snprintf(display_buffer_[4].data(), sizeof(display_buffer_[4]), "P: %.0fhPa", data.pressure / 100.0f);
-    snprintf(display_buffer_[5].data(), sizeof(display_buffer_[5]), "------------");
+    snprintf(display_buffer_[5].data(), sizeof(display_buffer_[5]), "----------------");
 
     // Get uptime
     uint64_t uptime_in_secs = esp_timer_get_time() / 1'000'000;
     uint64_t mins = uptime_in_secs / 60;
     uint32_t secs = uptime_in_secs % 60;
     std::string uptime_str = "Up: " + std::to_string(mins) + "m " + std::to_string(secs) + "s";
-    snprintf(display_buffer_[6].data(), sizeof(display_buffer_[6]), uptime_str.c_str()); // Will have display issues if uptimes becomes too long
-    snprintf(display_buffer_[7].data(), sizeof(display_buffer_[7]), "------------");
+    snprintf(display_buffer_[6].data(), sizeof(display_buffer_[6]), uptime_str.c_str()); // Will have display issues if uptime becomes too long
+    snprintf(display_buffer_[7].data(), sizeof(display_buffer_[7]), "----------------");
 
     updateDisplay();
 }

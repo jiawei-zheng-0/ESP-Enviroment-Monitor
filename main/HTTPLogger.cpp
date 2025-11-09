@@ -27,7 +27,6 @@ esp_err_t HttpLogger::init(const std::string& server_url)
 
     esp_http_client_config_t config{};
     config.url = server_url.c_str();
-    config.method = HTTP_METHOD_POST;
     config.timeout_ms = 5000;
     config.disable_auto_redirect = false;
     config.skip_cert_common_name_check = true; // Also enable ESP_TLS_INSECURE and ESP_TLS_SKIP_SERVER_CERT_VERIFY in menuconfig
