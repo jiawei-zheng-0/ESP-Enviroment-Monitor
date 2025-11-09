@@ -13,8 +13,8 @@
 #include "LEDManager.hpp"
 
 // Wifi config
-constexpr const char* WIFI_SSID = "SSID";
-constexpr const char* WIFI_PASSWORD = "PASSWORD";
+constexpr const char* WIFI_SSID = "SSID"; // REMEMBER TO FILL WIFI IN
+constexpr const char* WIFI_PASSWORD = "PASSWORD"; // REMEMBER TO FILL WIFI IN
 constexpr const char* SERVER_URL = "http://192.168.1.2:3000";
 
 // I2C config
@@ -170,7 +170,7 @@ extern "C" void app_main(void)
 
     initWifi();
 
-    ESP_LOGI(TAG, "Creating managers...");
+    ESP_LOGI(TAG, "Creating Components...");
     BME280Manager bme_manager;
     DisplayManager display_manager;
     HttpLogger http_logger;

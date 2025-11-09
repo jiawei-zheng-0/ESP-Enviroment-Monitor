@@ -50,11 +50,6 @@ bool BME280Manager::isInitialized() const
     return initialized_ && sensor_ && sensor_->isInitialized();
 }
 
-BME280::BME280& BME280Manager::getSensor() const
-{
-    return *sensor_;
-}
-
 void BME280Manager::setPollingInterval(uint32_t interval_ms)
 {
     polling_interval_ = interval_ms;
@@ -85,11 +80,6 @@ void BME280Manager::stopBackgroundPolling()
         polling_task_ = nullptr;
         ESP_LOGI(TAG, "Stopped background polling");
     }
-}
-
-SensorData BME280Manager::getLatestData()
-{
-    return latest_data_;
 }
 
 SensorData BME280Manager::readCurrentData()

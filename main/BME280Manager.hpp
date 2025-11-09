@@ -28,13 +28,13 @@ public:
     esp_err_t init(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency, i2c_port_t i2c_bus);
 
     bool isInitialized() const;
-    BME280::BME280& getSensor() const;
+    BME280::BME280& getSensor() const { return *sensor_; }
 
     void startBackgroundPolling();
     void stopBackgroundPolling();
 
     // Get last sensor reading from background task
-    SensorData getLatestData();
+    SensorData getLatestData() { return latest_data_; }
 
     void setPollingInterval(uint32_t interval_ms);
 
