@@ -1,7 +1,7 @@
 # Environmental Monitoring System
 
 This ESP32 project demonstrates interfacing with a BME280 sensor for both on-demand data reading and background periodic polling of temperature, humidity, and air pressure data.
-
+This project is able to send this sensor data to a display or a server.
 
 ## Architecture
 
@@ -36,6 +36,15 @@ This ESP32 project demonstrates interfacing with a BME280 sensor for both on-dem
    - Allows for a server to store historical data and easy viewing
    - If Wifi is off, this Logger wont run
 
+## Running
+   - Requires esp-idf to be installed in order to build and flash onto ESP32
+   - esp-idf Main task stack size (ESP_MAIN_TASK_STACK_SIZE) must be set to 5120 or above
+   - BME280 sensor is mandatory
+   - Wifi, button, LED, display are optional
+
+## Config
+  - Most config settings can be found at top of main.cpp
+
 ## Button: Get current sensor reading
   - Takes immediate sensor measurement
   - Displays reading on screen
@@ -52,4 +61,17 @@ The ESP32 sends JSON data every 30 seconds by default to a server:
    "humidity":44.636055,
    "pressure":101054.453125
 }
+```
+
+### Terminal Output
+```
+I (295365) ButtonManager: Button pressed
+I (295435) BME280Manager: Current reading: T=26.4C, H=55.7%, P=1004.6hPa
+I (295635) DisplayManager: Display updated
+I (295635) MAIN_APP: Logging to server
+I (295885) HTTPLogger: HTTP POST Status = 201, content_length = 38
+I (301195) DisplayManager: Display updated
+I (301195) MAIN_APP: Logging to server
+I (301465) HTTPLogger: HTTP POST Status = 201, content_length = 38
+I (301945) BME280 Background Polling: T=26.4C, H=56.0%, P=1005hPa
 ```
