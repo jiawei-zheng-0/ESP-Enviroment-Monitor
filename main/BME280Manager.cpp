@@ -1,0 +1,151 @@
+#include "BME280Manager.hpp"
+#include "esp_log.h"
+
+static constexpr const char* TAG = "BME280Manager";
+
+BME280Manager::~BME280Manager()
+{
+    stopBackgroundPolling();
+}
+
+esp_err_t BME280Manager::init(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency, i2c_port_t i2c_bus)
+{
+    ESP_LOGI(TAG, "Initializing I2C bus SDA pin: %d, SCL pin: %d, Freq: %lu, I2C Bus %d", sda_pin, scl_pin, frequency, i2c_bus);
+
+    i2c_master_bus_config_t i2c_config{};
+    i2c_config.i2c_port = i2c_bus;
+    i2c_config.sda_io_num = sda_pin;
+    i2c_config.scl_io_num = scl_pin;
+    i2c_config.clk_source = I2C_CLK_SRC_DEFAULT;
+    i2c_config.glitch_ignore_cnt = 7;
+    i2c_config.flags.enable_internal_pullup = true;
+
+    auto ret = i2c_new_master_bus(&i2c_config, &bus_handle_);
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to initialize I2C bus: %s", esp_err_to_name(ret));
+        return ret;
+    }
+    ESP_LOGI(TAG, "I2C bus initialized");
+
+    i2c_bus_ = std::make_unique<BME280::I2CBus>(bus_handle_, frequency);
+    sensor_ = std::make_unique<BME280::BME280>(*i2c_bus_);
+
+    if (!sensor_ || !sensor_->isInitialized())
+    {
+        ESP_LOGE(TAG, "BME280 sensor initialization failed");
+        return ESP_ERR_NOT_FOUND;
+    }
+    sensor_->setFilter(BME280::Filter::FILTER_16);
+    sensor_->setOversmplingTemp(BME280::Oversampling::OVERSAMPLING_16X);
+    sensor_->setOversmplingPress(BME280::Oversampling::OVERSAMPLING_16X);
+    sensor_->setOversmplingHum(BME280::Oversampling::OVERSAMPLING_16X);
+    initialized_ = true;
+    ESP_LOGI(TAG, "BME280 sensor initialized");
+    return ESP_OK;
+}
+
+bool BME280Manager::isInitialized() const
+{
+    return initialized_ && sensor_ && sensor_->isInitialized();
+}
+
+BME280::BME280& BME280Manager::getSensor() const
+{
+    return *sensor_;
+}
+
+void BME280Manager::setPollingInterval(uint32_t interval_ms)
+{
+    polling_interval_ = interval_ms;
+    ESP_LOGI(TAG, "Setting background polling interval to %u", interval_ms);
+}
+
+void BME280Manager::startBackgroundPolling()
+{
+    if (!initialized_ || polling_task_ != nullptr)
+    {
+        return;
+    }
+
+    auto ret = xTaskCreate(pollingTaskFunction, "BME280_BG", 4096, this, 5, &polling_task_);
+    if (ret != pdPASS)
+    {
+        ESP_LOGE(TAG, "Failed to create background polling task");
+        return;
+    }
+    ESP_LOGI(TAG, "Started background polling");
+}
+
+void BME280Manager::stopBackgroundPolling()
+{
+    if (polling_task_)
+    {
+        vTaskDelete(polling_task_);
+        polling_task_ = nullptr;
+        ESP_LOGI(TAG, "Stopped background polling");
+    }
+}
+
+SensorData BME280Manager::getLatestData()
+{
+    return latest_data_;
+}
+
+SensorData BME280Manager::readCurrentData()
+{
+    SensorData data{};
+
+    if (!initialized_ || !sensor_)
+    {
+        data.valid = false;
+        return data;
+    }
+
+    sensor_->setMode(BME280::Mode::FORCED_MODE);
+    while (sensor_->isMesuring())
+    {
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+
+    // Read fresh data from sensor
+    data.temperature = sensor_->compensationTempDouble();
+    data.humidity = sensor_->compensationHumDouble();
+    data.pressure = sensor_->compensationPressDouble();
+    data.valid = true;
+
+    ESP_LOGI(TAG, "Current reading: T=%.1fC, H=%.1f%%, P=%.1fhPa",
+             data.temperature, data.humidity, data.pressure / 100.0f);
+
+    return data;
+}
+
+void BME280Manager::pollingTaskFunction(void *bme280_manager)
+{
+    auto manager = static_cast<BME280Manager*>(bme280_manager);
+    ESP_LOGI(TAG, "Background polling started");
+
+    while (true)
+    {
+        if (manager->initialized_ && manager->sensor_)
+        {
+            manager->sensor_->setMode(BME280::Mode::FORCED_MODE);
+            while (manager->sensor_->isMesuring())
+            {
+                vTaskDelay(pdMS_TO_TICKS(10));
+            }
+            // Read sensor data
+            manager->latest_data_.temperature = manager->sensor_->compensationTempDouble();
+            manager->latest_data_.humidity = manager->sensor_->compensationHumDouble();
+            manager->latest_data_.pressure = manager->sensor_->compensationPressDouble();
+            manager->latest_data_.valid = true;
+
+            ESP_LOGI("BME280 Background Polling", "T=%.1fC, H=%.1f%%, P=%.1fhPa",
+                     manager->latest_data_.temperature,
+                     manager->latest_data_.humidity,
+                     manager->latest_data_.pressure / 100.0f);
+        }
+
+        vTaskDelay(pdMS_TO_TICKS(manager->polling_interval_));
+    }
+}

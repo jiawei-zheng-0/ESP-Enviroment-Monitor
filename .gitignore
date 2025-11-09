@@ -1,0 +1,8 @@
+build/
+sdkconfig
+sdkconfig.old
+.clang-tidy
+.clangd
+.vscode/
+managed_components/
+server/

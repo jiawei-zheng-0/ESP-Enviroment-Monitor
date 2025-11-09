@@ -1,0 +1,55 @@
+#pragma once
+#include <memory>
+
+#include "driver/i2c_master.h"
+#include "esp_err.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "BME280.hpp"
+
+struct SensorData
+{
+    float temperature;
+    float humidity;
+    float pressure;
+    bool valid;
+};
+
+class BME280Manager
+{
+public:
+    BME280Manager() = default;
+    ~BME280Manager();
+    BME280Manager(const BME280Manager&) = delete;
+    BME280Manager& operator=(const BME280Manager&) = delete;
+    BME280Manager(BME280Manager&&) = delete;
+    BME280Manager& operator=(BME280Manager&&) = delete;
+
+    esp_err_t init(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency, i2c_port_t i2c_bus);
+
+    bool isInitialized() const;
+    BME280::BME280& getSensor() const;
+
+    void startBackgroundPolling();
+    void stopBackgroundPolling();
+
+    // Get last sensor reading from background task
+    SensorData getLatestData();
+
+    void setPollingInterval(uint32_t interval_ms);
+
+    // On demand sensor reading
+    SensorData readCurrentData();
+
+private:
+    i2c_master_bus_handle_t bus_handle_ = nullptr;
+    std::unique_ptr<BME280::I2CBus> i2c_bus_;
+    std::unique_ptr<BME280::BME280> sensor_;
+    bool initialized_ = false;
+
+    TaskHandle_t polling_task_ = nullptr;
+    uint32_t polling_interval_ = 30'000;
+    SensorData latest_data_;
+
+    static void pollingTaskFunction(void* bme280_manager);
+};
