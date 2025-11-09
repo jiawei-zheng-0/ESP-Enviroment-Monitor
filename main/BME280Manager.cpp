@@ -124,18 +124,29 @@ void BME280Manager::pollingTaskFunction(void *bme280_manager)
             {
                 vTaskDelay(pdMS_TO_TICKS(10));
             }
-            // Read sensor data
-            manager->latest_data_.temperature = manager->sensor_->compensationTempDouble();
-            manager->latest_data_.humidity = manager->sensor_->compensationHumDouble();
-            manager->latest_data_.pressure = manager->sensor_->compensationPressDouble();
-            manager->latest_data_.valid = true;
 
-            ESP_LOGI("BME280 Background Polling", "T=%.1fC, H=%.1f%%, P=%.1fhPa",
-                     manager->latest_data_.temperature,
-                     manager->latest_data_.humidity,
-                     manager->latest_data_.pressure / 100.0f);
+            //Read sensor data
+            SensorData new_data;
+            new_data.temperature = manager->sensor_->compensationTempDouble();
+            new_data.humidity = manager->sensor_->compensationHumDouble();
+            new_data.pressure = manager->sensor_->compensationPressDouble();
+            new_data.valid = true;
+            {
+                std::lock_guard<std::mutex> lock(manager->latest_data_lock_);
+                manager->latest_data_ = new_data;
+            }
+            ESP_LOGI("BME280 Background Polling", "T=%.1fC, H=%.1f%%, P=%.0fhPa",
+                    new_data.temperature,
+                    new_data.humidity,
+                    new_data.pressure / 100.0f);
         }
 
         vTaskDelay(pdMS_TO_TICKS(manager->polling_interval_));
     }
+}
+
+SensorData BME280Manager::getLatestData()
+{
+    std::lock_guard<std::mutex> lock(latest_data_lock_);
+    return latest_data_;
 }

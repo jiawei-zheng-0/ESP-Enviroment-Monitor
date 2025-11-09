@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <mutex>
 
 #include "driver/i2c_master.h"
 #include "esp_err.h"
@@ -34,7 +35,7 @@ public:
     void stopBackgroundPolling();
 
     // Get last sensor reading from background task
-    SensorData getLatestData() { return latest_data_; }
+    SensorData getLatestData();
 
     void setPollingInterval(uint32_t interval_ms);
 
@@ -49,6 +50,7 @@ private:
 
     TaskHandle_t polling_task_ = nullptr;
     uint32_t polling_interval_ = 30'000;
+    std::mutex latest_data_lock_;
     SensorData latest_data_;
 
     static void pollingTaskFunction(void* bme280_manager);

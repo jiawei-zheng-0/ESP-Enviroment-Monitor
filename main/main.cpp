@@ -44,6 +44,13 @@ constexpr float MAX_HUMIDITY = 70.0f;    // percentage
 // 30 secs default polling delay for background polling
 constexpr uint32_t SENSOR_POLL_INTERVAL_MS = 30'000;
 
+// Types of sensor reads, instant and last polling data
+enum class SensorReadType
+{
+    READ_POLLING_DATA,
+    READ_INSTANT_DATA
+};
+
 static constexpr const char* TAG = "MAIN_APP";
 
 bool isWifiConnected()
@@ -104,62 +111,29 @@ esp_err_t initWifi()
     return ESP_OK;
 }
 
-// Instant read for button press
-SensorData instant_read(BME280Manager& bme_manager, DisplayManager& display_manager, LEDManager& led_manager)
+// Read data from sensor and update display and LED
+SensorData readSensor(BME280Manager& bme_manager, DisplayManager& display_manager, LEDManager& led_manager, SensorReadType read_type)
 {
-    SensorData new_data{};
-    if (bme_manager.isInitialized())
+    if (!bme_manager.isInitialized())
     {
-        ESP_LOGI(TAG, "Button pressed: Instant read");
-        new_data = bme_manager.readCurrentData();
-
-        if (new_data.valid)
-        {
-            ESP_LOGI(TAG, "Instant: T=%.1fC H=%.1f%% P=%.0fhPa",
-                        new_data.temperature,
-                        new_data.humidity,
-                        new_data.pressure / 100.0f);
-            if (display_manager.isInitialized())
-            {
-                display_manager.displaySensorData(new_data);
-            }
-            if (led_manager.isInitialized())
-            {
-                led_manager.updateLed(new_data);
-            }
-        }
-        else
-        {
-            ESP_LOGW(TAG, "Read from sensor failed");
-        }
+        return SensorData{};
     }
-    return new_data;
-}
 
-// Auto read every 30 secs
-SensorData auto_read(BME280Manager& bme_manager, DisplayManager& display_manager, LEDManager& led_manager)
-{
-    SensorData new_data{};
-    if (bme_manager.isInitialized())
+    SensorData new_data = (read_type == SensorReadType::READ_POLLING_DATA)
+                            ? bme_manager.getLatestData() 
+                            : bme_manager.readCurrentData();
+    if (!new_data.valid)
     {
-        new_data = bme_manager.getLatestData();
+        return new_data;
+    }
 
-        if (new_data.valid)
-        {
-            ESP_LOGI(TAG, "Background Polling: T=%.1fC H=%.1f%% P=%.0fhPa",
-                        new_data.temperature,
-                        new_data.humidity,
-                        new_data.pressure / 100.0f);
-
-            if (display_manager.isInitialized())
-            {
-                display_manager.displaySensorData(new_data);
-            }
-            if (led_manager.isInitialized())
-            {
-                led_manager.updateLed(new_data);
-            }
-        }
+    if (display_manager.isInitialized())
+    {
+        display_manager.displaySensorData(new_data);
+    }
+    if (led_manager.isInitialized())
+    {
+        led_manager.updateLed(new_data);
     }
     return new_data;
 }
@@ -202,7 +176,6 @@ extern "C" void app_main(void)
     }
 
     // Initialize HTTP logger
-    vTaskDelay(pdMS_TO_TICKS(3000)); // Give wifi time to connect
     ret = http_logger.init(SERVER_URL);
     if (ret == ESP_OK)
     {
@@ -237,16 +210,9 @@ extern "C" void app_main(void)
         ESP_LOGE(TAG, "LED Manager initialization failed, continuing without LED...");
     }
 
-    if (display_manager.isInitialized())
-    {
-        display_manager.displayTextOnLine(0, "Waiting for ");
-        display_manager.displayTextOnLine(1, "Inital Read...");
-    }
-
     uint64_t last_polling_update_time = 0;
     ESP_LOGI(TAG, "System ready!");
-    instant_read(bme_manager, display_manager, led_manager);
-    instant_read(bme_manager, display_manager, led_manager);
+    readSensor(bme_manager, display_manager, led_manager, SensorReadType::READ_INSTANT_DATA);
 
     // Main application loop
     while (true)
@@ -257,13 +223,13 @@ extern "C" void app_main(void)
         // Check for button press for instant reading
         if (button_manager.getButtonPress() == ButtonEvent::BUTTON_PRESSED)
         {
-            new_data = instant_read(bme_manager, display_manager, led_manager);
+            new_data = readSensor(bme_manager, display_manager, led_manager, SensorReadType::READ_INSTANT_DATA);
         }
 
         // Automatic background display update
         if (current_time_ms - last_polling_update_time >= SENSOR_POLL_INTERVAL_MS)
         {
-            new_data = auto_read(bme_manager, display_manager, led_manager);
+            new_data = readSensor(bme_manager, display_manager, led_manager, SensorReadType::READ_POLLING_DATA);
             last_polling_update_time = current_time_ms;
         }
 
