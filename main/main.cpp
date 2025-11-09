@@ -245,6 +245,8 @@ extern "C" void app_main(void)
 
     uint64_t last_polling_update_time = 0;
     ESP_LOGI(TAG, "System ready!");
+    instant_read(bme_manager, display_manager, led_manager);
+    instant_read(bme_manager, display_manager, led_manager);
 
     // Main application loop
     while (true)
