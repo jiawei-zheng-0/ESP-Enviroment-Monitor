@@ -69,16 +69,17 @@ void DisplayManager::displaySensorData(const SensorData& data)
     snprintf(display_buffer_[5].data(), sizeof(display_buffer_[5]), "------------");
 
     // Get uptime
-    uint32_t uptime_in_secs = esp_timer_get_time() / 1'000'000;
-    uint32_t mins = uptime_in_secs / 60;
+    uint64_t uptime_in_secs = esp_timer_get_time() / 1'000'000;
+    uint64_t mins = uptime_in_secs / 60;
     uint32_t secs = uptime_in_secs % 60;
-    snprintf(display_buffer_[6].data(), sizeof(display_buffer_[6]), "Up: %lum %lus", mins, secs);
+    std::string uptime_str = "Up: " + std::to_string(mins) + "m " + std::to_string(secs) + "s";
+    snprintf(display_buffer_[6].data(), sizeof(display_buffer_[6]), uptime_str.c_str()); // Will have display issues if uptimes becomes too long
     snprintf(display_buffer_[7].data(), sizeof(display_buffer_[7]), "------------");
 
     updateDisplay();
 }
 
-void DisplayManager::displayTextOnLine(int line, const char* text)
+void DisplayManager::displayTextOnLine(int line, const std::string& text)
 {
     if (!initialized_)
     {
@@ -92,7 +93,7 @@ void DisplayManager::displayTextOnLine(int line, const char* text)
         return;
     }
 
-    strncpy(display_buffer_[line].data(), text, sizeof(display_buffer_[line]) - 1);
+    strncpy(display_buffer_[line].data(), text.c_str(), sizeof(display_buffer_[line]) - 1);
     display_buffer_[line][sizeof(display_buffer_[line]) - 1] = '\0';
 
     updateDisplay();

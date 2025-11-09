@@ -22,7 +22,7 @@ public:
     void clear();
 
     void displaySensorData(const SensorData& data);
-    void displayTextOnLine(int line, const char* text);
+    void displayTextOnLine(int line, const std::string& text);
 
     void updateDisplay();
 

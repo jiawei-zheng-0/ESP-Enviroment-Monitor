@@ -58,9 +58,9 @@ esp_err_t HttpLogger::sendSensorData(const SensorData& data)
         return ESP_ERR_INVALID_ARG;
     }
 
-    int timestamp = esp_timer_get_time() / 1'000'000;
+    uint64_t timestamp_secs = esp_timer_get_time() / 1'000'000;
     std::string json_data = "{"
-                            "\"timestamp\":" + std::to_string(timestamp) + ","
+                            "\"timestamp\":" + std::to_string(timestamp_secs) + ","
                             "\"temperature\":" +std::to_string(data.temperature) + ","
                             "\"humidity\":" + std::to_string(data.humidity) + ","
                             "\"pressure\":" + std::to_string(data.pressure) +
@@ -68,7 +68,7 @@ esp_err_t HttpLogger::sendSensorData(const SensorData& data)
 
     esp_http_client_set_header(client_, "Content-Type", "application/json");
 
-    esp_err_t err = esp_http_client_open(client_, json_data.size());
+    auto err = esp_http_client_open(client_, json_data.size());
     if (err != ESP_OK)
     {
         ESP_LOGE(TAG, "Failed to open HTTP connection");

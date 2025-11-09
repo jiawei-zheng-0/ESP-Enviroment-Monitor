@@ -178,7 +178,7 @@ extern "C" void app_main(void)
     LEDManager led_manager;
 
     // Initialize BME280 sensor
-    esp_err_t ret = bme_manager.init(BME280_SDA_PIN, BME280_SCL_PIN, I2C_FREQUENCY, BME280_I2C_BUS);
+    auto ret = bme_manager.init(BME280_SDA_PIN, BME280_SCL_PIN, I2C_FREQUENCY, BME280_I2C_BUS);
     if (ret == ESP_OK)
     {
         ESP_LOGI(TAG, "BME280 setup completed successfully!");
@@ -243,14 +243,14 @@ extern "C" void app_main(void)
         display_manager.displayTextOnLine(1, "Inital Read...");
     }
 
-    uint32_t last_polling_update_time = 0;
+    uint64_t last_polling_update_time = 0;
     ESP_LOGI(TAG, "System ready!");
 
     // Main application loop
     while (true)
     {
         SensorData new_data{};
-        uint32_t current_time_ms = xTaskGetTickCount() * portTICK_PERIOD_MS;
+        uint64_t current_time_ms = xTaskGetTickCount() * portTICK_PERIOD_MS;
 
         // Check for button press for instant reading
         if (button_manager.getButtonPress() == ButtonEvent::BUTTON_PRESSED)

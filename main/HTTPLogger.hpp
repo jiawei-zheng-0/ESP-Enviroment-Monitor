@@ -22,5 +22,4 @@ public:
 private:
     esp_http_client_handle_t client_;
     bool initialized_ = false;
-    char server_url_[256];
 };
