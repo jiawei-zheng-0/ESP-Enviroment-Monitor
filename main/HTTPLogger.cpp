@@ -67,32 +67,19 @@ esp_err_t HttpLogger::sendSensorData(const SensorData& data)
                             "}";
 
     esp_http_client_set_header(client_, "Content-Type", "application/json");
-
-    auto err = esp_http_client_open(client_, json_data.size());
-    if (err != ESP_OK)
+    esp_http_client_set_method(client_, HTTP_METHOD_POST);
+    esp_http_client_set_post_field(client_, json_data.c_str(), strlen(json_data.c_str()));
+    auto err = esp_http_client_perform(client_);
+    if (err == ESP_OK)
     {
-        ESP_LOGE(TAG, "Failed to open HTTP connection");
-        return err;
+        ESP_LOGI(TAG, "HTTP POST Status = %d, content_length = %"PRId64,
+                esp_http_client_get_status_code(client_),
+                esp_http_client_get_content_length(client_));
     }
-
-    int bytes_written = esp_http_client_write(client_, json_data.c_str(), json_data.size());
-    if (bytes_written < 0)
+    else 
     {
-        ESP_LOGE(TAG, "HTTP Write failed");
-        esp_http_client_close(client_);
-        return ESP_FAIL;
+        ESP_LOGE(TAG, "HTTP POST request failed: %s", esp_err_to_name(err));
     }
-    ESP_LOGI(TAG, "Sending HTTP data: %s", json_data.c_str());
-
-    int status_code = esp_http_client_fetch_headers(client_);
-    if (status_code < 0)
-    {
-        ESP_LOGE(TAG, "HTTP fetch headers failed");
-        esp_http_client_close(client_);
-        return ESP_FAIL;
-    }
-
-    ESP_LOGI(TAG, "Server responded with HTTP %d", status_code);
 
     esp_http_client_close(client_);
 
