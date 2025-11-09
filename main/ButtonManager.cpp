@@ -26,7 +26,7 @@ esp_err_t ButtonManager::init(gpio_num_t button_pin)
     gpio_config.enable_power_save = false;
     gpio_config.disable_pull = false;
 
-    esp_err_t ret = iot_button_new_gpio_device(&button_config, &gpio_config, &button_handle_);
+    auto ret = iot_button_new_gpio_device(&button_config, &gpio_config, &button_handle_);
     if (ret != ESP_OK)
     {
         ESP_LOGE(TAG, "Failed to create button: %s", esp_err_to_name(ret));
@@ -61,10 +61,5 @@ void ButtonManager::buttonCallback(void* button_handle, void* usr_data)
 
 ButtonEvent ButtonManager::getButtonPress()
 {
-    ButtonEvent event = pending_event_;
-    if (event != ButtonEvent::NONE)
-    {
-        pending_event_ = ButtonEvent::NONE;
-    }
-    return event;
+    return pending_event_.exchange(ButtonEvent::NONE);
 }

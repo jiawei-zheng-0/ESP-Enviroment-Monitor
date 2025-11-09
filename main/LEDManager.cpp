@@ -24,7 +24,7 @@ esp_err_t LEDManager::init(gpio_num_t led_pin)
     io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
     io_conf.pull_up_en = GPIO_PULLUP_DISABLE;
 
-    esp_err_t ret = gpio_config(&io_conf);
+    auto ret = gpio_config(&io_conf);
     if (ret != ESP_OK)
     {
         ESP_LOGE(TAG, "Failed to init LED GPIO: %s", esp_err_to_name(ret));
