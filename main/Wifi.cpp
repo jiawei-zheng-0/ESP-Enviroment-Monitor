@@ -7,7 +7,14 @@ static constexpr const char* TAG = "WIFI";
 
 Wifi::Wifi(const std::string& ssid, const std::string& password) : ssid_{ssid}, password_{password}
 {
-    init();
+    auto ret = init();
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to initialize Wifi: %s", esp_err_to_name(ret));
+        return;
+    }
+    initalized_ = true;
+    ESP_LOGI(TAG, "Wifi initialized");
 }
 
 bool Wifi::isWifiConnected()
@@ -66,7 +73,6 @@ esp_err_t Wifi::init()
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
     ESP_ERROR_CHECK(esp_wifi_start());
 
-    initalized_ = true;
     ESP_LOGI(TAG, "Wifi connecting to %s...", ssid_.c_str());
     return ESP_OK;
 }

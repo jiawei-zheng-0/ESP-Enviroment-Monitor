@@ -12,6 +12,7 @@ BME280Manager::BME280Manager(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t fr
         ESP_LOGE(TAG, "Failed to initialize BME280Manager: %s", esp_err_to_name(ret));
         return;
     }
+    initialized_ = true;
     ESP_LOGI(TAG, "I2C bus initialized");
 }
 
@@ -51,7 +52,6 @@ esp_err_t BME280Manager::init()
     sensor_->setOversmplingTemp(BME280::Oversampling::OVERSAMPLING_16X);
     sensor_->setOversmplingPress(BME280::Oversampling::OVERSAMPLING_16X);
     sensor_->setOversmplingHum(BME280::Oversampling::OVERSAMPLING_16X);
-    initialized_ = true;
     return ESP_OK;
 }
 

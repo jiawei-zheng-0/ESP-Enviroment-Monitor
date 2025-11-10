@@ -8,20 +8,30 @@
 
 static constexpr const char* TAG = "DisplayManager";
 
-
-esp_err_t DisplayManager::init(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency)
+DisplayManager::DisplayManager(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency)
+                            : sda_pin_{sda_pin}, scl_pin_{scl_pin}, frequency_{frequency}
 {
-    ESP_LOGI(TAG, "Initializing SSD1306 display on SDA pin:%d SCL pin:%d", sda_pin, scl_pin);
+    auto ret = init();
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to initialize DisplayManager: %s", esp_err_to_name(ret));
+        return;
+    }
+    initialized_ = true;
+    ESP_LOGI(TAG, "DisplayManager initialized");
+}
 
-    i2c_master_init(&display_, sda_pin, scl_pin, -1); // -1 = no reset pin
+esp_err_t DisplayManager::init()
+{
+    ESP_LOGI(TAG, "Initializing SSD1306 display on SDA pin:%d SCL pin:%d", sda_pin_, scl_pin_);
+
+    i2c_master_init(&display_, sda_pin_, scl_pin_, -1); // -1 = no reset pin
     ssd1306_init(&display_, DISPLAY_WIDTH, DISPLAY_HEIGHT);
 
     for (auto& line : display_buffer_)
     {
         line.fill(0);
     }
-
-    initialized_ = true;
 
     clear();
 

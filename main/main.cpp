@@ -92,24 +92,14 @@ extern "C" void app_main(void)
     bme_manager.setPollingInterval(SENSOR_POLL_INTERVAL_MS);
     bme_manager.startBackgroundPolling();
 
-    DisplayManager display_manager;
+    DisplayManager display_manager{DISPLAY_SDA_PIN, DISPLAY_SCL_PIN, I2C_FREQUENCY};
+
     HttpLogger http_logger;
     ButtonManager button_manager;
     LEDManager led_manager;
 
-    // Initialize display
-    auto ret = display_manager.init(DISPLAY_SDA_PIN, DISPLAY_SCL_PIN, I2C_FREQUENCY);
-    if (ret == ESP_OK)
-    {
-        ESP_LOGI(TAG, "Display setup completed successfully!");
-    }
-    else
-    {
-        ESP_LOGE(TAG, "Display initialization failed");
-    }
-
     // Initialize HTTP logger
-    ret = http_logger.init(SERVER_URL);
+    auto ret = http_logger.init(SERVER_URL);
     if (ret == ESP_OK)
     {
         ESP_LOGI(TAG, "HTTP Logger setup completed successfully!");

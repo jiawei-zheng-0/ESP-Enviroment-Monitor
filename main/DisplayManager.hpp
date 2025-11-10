@@ -11,6 +11,8 @@
 class DisplayManager
 {
 public:
+    DisplayManager(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency);
+
     static constexpr int DISPLAY_WIDTH = 128;
     static constexpr int DISPLAY_HEIGHT = 64;
     // ssd1306.h uses a 8x8 font, each char is 8x8 pixels
@@ -18,7 +20,7 @@ public:
     static constexpr int NUM_LINES = DISPLAY_HEIGHT / 8;
     static constexpr int CHARS_PER_LINE = (DISPLAY_WIDTH / 8) + 1; // 16chars + 1 null term
 
-    esp_err_t init(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency);
+    esp_err_t init();
 
     bool isInitialized() const { return initialized_; }
     void clear();
@@ -29,7 +31,10 @@ public:
     void updateDisplay();
 
 private:
-    SSD1306_t display_;
+    gpio_num_t sda_pin_ = GPIO_NUM_18;
+    gpio_num_t scl_pin_ = GPIO_NUM_19;
+    uint32_t frequency_ = 400'000;
+    SSD1306_t display_{};
     bool initialized_ = false;
 
     //char display_buffer_[NUM_LINES][CHARS_PER_LINE];
