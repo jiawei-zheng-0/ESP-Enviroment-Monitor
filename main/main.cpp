@@ -104,23 +104,31 @@ extern "C" void app_main(void)
     // Main application loop
     while (true)
     {
-        uint64_t current_time_ms = xTaskGetTickCount() * portTICK_PERIOD_MS;
-
         // Check for button press for instant reading
         if (button_manager.getButtonPress() == ButtonEvent::BUTTON_PRESSED)
         {
+            ESP_LOGI(TAG, "Button Pressed!");
             SensorData new_data = readSensor(bme_manager, SensorReadType::READ_INSTANT_DATA);
             display_manager.displaySensorData(new_data);
             led_manager.updateLed(new_data);
             http_logger.sendSensorData(new_data);
+            ESP_LOGI(TAG, "Current reading: T=%.1fC, H=%.1f%%, P=%.0fhPa",
+                    new_data.temperature,
+                    new_data.humidity,
+                    new_data.pressure / 100.0f);
         }
         // Automatic background display update
-        else if (current_time_ms - last_polling_update_ms >= SENSOR_POLL_INTERVAL_MS)
+        else if (uint64_t current_time_ms = xTaskGetTickCount() * portTICK_PERIOD_MS;
+                current_time_ms - last_polling_update_ms >= SENSOR_POLL_INTERVAL_MS)
         {
             SensorData new_data = readSensor(bme_manager, SensorReadType::READ_POLLING_DATA);
             display_manager.displaySensorData(new_data);
             led_manager.updateLed(new_data);
             http_logger.sendSensorData(new_data);
+            ESP_LOGI(TAG, "BME280 Background Polling T=%.1fC, H=%.1f%%, P=%.0fhPa",
+                    new_data.temperature,
+                    new_data.humidity,
+                    new_data.pressure / 100.0f);
             last_polling_update_ms = current_time_ms;
         }
 

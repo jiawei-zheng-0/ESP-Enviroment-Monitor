@@ -140,9 +140,6 @@ SensorData BME280Manager::readCurrentData()
     data.pressure = sensor_->compensationPressDouble();
     data.valid = true;
 
-    ESP_LOGI(TAG, "Current reading: T=%.1fC, H=%.1f%%, P=%.1fhPa",
-             data.temperature, data.humidity, data.pressure / 100.0f);
-
     return data;
 }
 
@@ -172,10 +169,6 @@ void BME280Manager::pollingTaskFunction(std::stop_token token)
                 std::lock_guard<std::mutex> lock(latest_data_lock_);
                 latest_data_ = new_data;
             }
-            ESP_LOGI("BME280 Background Polling", "T=%.1fC, H=%.1f%%, P=%.0fhPa",
-                    new_data.temperature,
-                    new_data.humidity,
-                    new_data.pressure / 100.0f);
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(polling_interval_));
@@ -209,7 +202,7 @@ void BME280Manager::pollingTaskFunction(std::stop_token token)
                 std::lock_guard<std::mutex> lock(manager->latest_data_lock_);
                 manager->latest_data_ = new_data;
             }
-            ESP_LOGI("BME280 Background Polling", "T=%.1fC, H=%.1f%%, P=%.0fhPa",
+            ESP_LOGI(TAG, "BME280 Background Polling", "T=%.1fC, H=%.1f%%, P=%.0fhPa",
                     new_data.temperature,
                     new_data.humidity,
                     new_data.pressure / 100.0f);

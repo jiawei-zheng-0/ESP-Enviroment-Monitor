@@ -87,6 +87,7 @@ void DisplayManager::displaySensorData(const SensorData& data)
     std::string uptime_str = "Up: " + std::to_string(mins) + "m " + std::to_string(secs) + "s";
     snprintf(display_buffer_[6].data(), sizeof(display_buffer_[6]), uptime_str.c_str()); // Will have display issues if uptime becomes too long
     snprintf(display_buffer_[7].data(), sizeof(display_buffer_[7]), "----------------");
+    snprintf(display_buffer_[7].data(), sizeof(display_buffer_[8]), "JIA WEI ZHENG");
 
     updateDisplay();
 }

@@ -6,6 +6,11 @@ This sensor data can then be:
    - Sent to a web server via HTTP request
    - Turn on/off a LED depending on thresholds
 
+## Demo
+Demo video can be found at root of repo: Demo.mp4
+https://github.com/standardbots-candidate/take-home-jia-wei-zheng/blob/main/Demo.mp4
+<img src="./Demo.png" width="1080">
+
 ## Architecture
 
 ### Main Components:

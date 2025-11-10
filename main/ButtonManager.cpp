@@ -69,7 +69,6 @@ void ButtonManager::buttonCallback(void* button_handle, void* usr_data)
 {
     auto manager = static_cast<ButtonManager*>(usr_data);
     manager->pending_event_ = ButtonEvent::BUTTON_PRESSED;
-    ESP_LOGI(TAG, "Button pressed");
 }
 
 ButtonEvent ButtonManager::getButtonPress()
