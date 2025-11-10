@@ -7,6 +7,19 @@
 
 static constexpr const char* TAG = "HTTPLogger";
 
+HttpLogger::HttpLogger(const std::string& server_url) :
+                        server_url_{std::move(server_url)}
+{
+    auto ret = init();
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to initialize HttpLogger: %s", esp_err_to_name(ret));
+        return;
+    }
+    initialized_ = true;
+    ESP_LOGI(TAG, "HttpLogger initialized");
+}
+
 HttpLogger::~HttpLogger()
 {
     if (client_ != nullptr)
@@ -15,9 +28,9 @@ HttpLogger::~HttpLogger()
     }
 }
 
-esp_err_t HttpLogger::init(const std::string& server_url)
+esp_err_t HttpLogger::init()
 {
-    if (server_url.empty())
+    if (server_url_.empty())
     {
         ESP_LOGE(TAG, "No server URL specified");
         return ESP_ERR_INVALID_ARG;
@@ -26,7 +39,7 @@ esp_err_t HttpLogger::init(const std::string& server_url)
     initialized_ = true;
 
     esp_http_client_config_t config{};
-    config.url = server_url.c_str();
+    config.url = server_url_.c_str();
     config.timeout_ms = 5000;
     config.disable_auto_redirect = false;
     config.skip_cert_common_name_check = true; // Also enable ESP_TLS_INSECURE and ESP_TLS_SKIP_SERVER_CERT_VERIFY in menuconfig
@@ -37,9 +50,6 @@ esp_err_t HttpLogger::init(const std::string& server_url)
         ESP_LOGE(TAG, "HTTP Logger initialization failed!");
         return ESP_ERR_NOT_FINISHED;
     }
-
-    initialized_ = true;
-    ESP_LOGI(TAG, "HTTP Logger initialized");
     return ESP_OK;
 }
 

@@ -17,7 +17,15 @@ DisplayManager::DisplayManager(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t 
         ESP_LOGE(TAG, "Failed to initialize DisplayManager: %s", esp_err_to_name(ret));
         return;
     }
+    
     initialized_ = true;
+    for (auto& line : display_buffer_)
+    {
+        line.fill(0);
+    }
+    clear();
+    displayTextOnLine(0, "Ready!");
+    updateDisplay();
     ESP_LOGI(TAG, "DisplayManager initialized");
 }
 
@@ -33,12 +41,6 @@ esp_err_t DisplayManager::init()
         line.fill(0);
     }
 
-    clear();
-
-    displayTextOnLine(0, "Ready!");
-    updateDisplay();
-
-    ESP_LOGI(TAG, "Display initialized successfully");
     return ESP_OK;
 }
 

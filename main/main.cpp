@@ -94,23 +94,13 @@ extern "C" void app_main(void)
 
     DisplayManager display_manager{DISPLAY_SDA_PIN, DISPLAY_SCL_PIN, I2C_FREQUENCY};
 
-    HttpLogger http_logger;
+    HttpLogger http_logger{SERVER_URL};
+
     ButtonManager button_manager;
     LEDManager led_manager;
 
-    // Initialize HTTP logger
-    auto ret = http_logger.init(SERVER_URL);
-    if (ret == ESP_OK)
-    {
-        ESP_LOGI(TAG, "HTTP Logger setup completed successfully!");
-    }
-    else
-    {
-        ESP_LOGE(TAG, "HTTP Logger initialization failed");
-    }
-
     // Initialize button
-    ret = button_manager.init(BUTTON_PIN);
+    auto ret = button_manager.init(BUTTON_PIN);
     if (ret == ESP_OK)
     {
         ESP_LOGI(TAG, "Button Manager setup completed successfully!");
@@ -159,7 +149,7 @@ extern "C" void app_main(void)
         // Send HTTP POST if new sensor data was received
         if (new_data.valid)
         {
-            if (wifi.isWifiConnected() && http_logger.isInitialized())
+            if (Wifi::isWifiConnected() && http_logger.isInitialized())
             {
                 ESP_LOGI(TAG, "Logging to server");
                 http_logger.sendSensorData(new_data);
