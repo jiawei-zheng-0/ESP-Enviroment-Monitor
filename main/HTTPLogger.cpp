@@ -57,16 +57,23 @@ esp_err_t HttpLogger::sendSensorData(const SensorData& data)
 {
     if (!initialized_)
     {
-        ESP_LOGW(TAG, "HTTP Logger not initialized");
+        ESP_LOGE(TAG, "HTTP Logger not initialized");
         return ESP_ERR_INVALID_STATE;
     }
 
     if (!data.valid)
     {
-        ESP_LOGW(TAG, "Invalid sensor data");
+        ESP_LOGE(TAG, "Invalid sensor data");
         return ESP_ERR_INVALID_ARG;
     }
 
+    if (!Wifi::isWifiConnected())
+    {
+        ESP_LOGW(TAG, "Cant send logs due to Wifi not connected");
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    ESP_LOGI(TAG, "Logging to server");
     uint64_t timestamp_secs = esp_timer_get_time() / 1'000'000;
     std::string json_data = "{"
                             "\"timestamp\":" + std::to_string(timestamp_secs) + ","
@@ -81,9 +88,8 @@ esp_err_t HttpLogger::sendSensorData(const SensorData& data)
     auto err = esp_http_client_perform(client_);
     if (err == ESP_OK)
     {
-        ESP_LOGI(TAG, "HTTP POST Status = %d, content_length = %"PRId64,
-                esp_http_client_get_status_code(client_),
-                esp_http_client_get_content_length(client_));
+        ESP_LOGI(TAG, "HTTP POST Status = %d",
+                esp_http_client_get_status_code(client_));
     }
     else 
     {

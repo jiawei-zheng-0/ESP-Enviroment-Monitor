@@ -4,6 +4,7 @@
 #include "esp_err.h"
 #include "esp_http_client.h"
 #include "BME280Manager.hpp"
+#include "Wifi.hpp"
 
 class HttpLogger
 {

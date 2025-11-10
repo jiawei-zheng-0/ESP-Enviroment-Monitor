@@ -16,7 +16,7 @@
 // Wifi config
 constexpr const char* WIFI_SSID = "SSID"; // REMEMBER TO FILL WIFI IN
 constexpr const char* WIFI_PASSWORD = "PASSWORD"; // REMEMBER TO FILL WIFI IN
-constexpr const char* SERVER_URL = "http://192.168.1.2:3000";
+constexpr const char* SERVER_URL = "http://192.168.1.2:3000"; // REMEMBER TO FILL WIFI IN
 
 // I2C config
 constexpr uint32_t I2C_FREQUENCY = 400'000;
@@ -89,47 +89,35 @@ extern "C" void app_main(void)
     led_manager.setHumidityThresholds(MIN_HUMIDITY, MAX_HUMIDITY);
 
     ESP_LOGI(TAG, "System ready!");
-    auto data = readSensor(bme_manager, SensorReadType::READ_INSTANT_DATA);
-    display_manager.displaySensorData(data);
-    led_manager.updateLed(data);
+
+    //We do an inital sensor read but don't send out since high chance wifi hasnt connected
+    auto inital_data = readSensor(bme_manager, SensorReadType::READ_INSTANT_DATA);
+    display_manager.displaySensorData(inital_data);
+    led_manager.updateLed(inital_data);
 
     uint64_t last_polling_update_ms = 0;
 
     // Main application loop
     while (true)
     {
-        SensorData new_data{};
         uint64_t current_time_ms = xTaskGetTickCount() * portTICK_PERIOD_MS;
 
         // Check for button press for instant reading
         if (button_manager.getButtonPress() == ButtonEvent::BUTTON_PRESSED)
         {
-            new_data = readSensor(bme_manager, SensorReadType::READ_INSTANT_DATA);
+            SensorData new_data = readSensor(bme_manager, SensorReadType::READ_INSTANT_DATA);
             display_manager.displaySensorData(new_data);
             led_manager.updateLed(new_data);
+            http_logger.sendSensorData(new_data);
         }
-
         // Automatic background display update
-        if (current_time_ms - last_polling_update_ms >= SENSOR_POLL_INTERVAL_MS)
+        else if (current_time_ms - last_polling_update_ms >= SENSOR_POLL_INTERVAL_MS)
         {
-            new_data = readSensor(bme_manager, SensorReadType::READ_POLLING_DATA);
+            SensorData new_data = readSensor(bme_manager, SensorReadType::READ_POLLING_DATA);
             display_manager.displaySensorData(new_data);
             led_manager.updateLed(new_data);
+            http_logger.sendSensorData(new_data);
             last_polling_update_ms = current_time_ms;
-        }
-
-        // Send HTTP POST if new sensor data was received
-        if (new_data.valid)
-        {
-            if (Wifi::isWifiConnected() && http_logger.isInitialized())
-            {
-                ESP_LOGI(TAG, "Logging to server");
-                http_logger.sendSensorData(new_data);
-            }
-            else
-            {
-                ESP_LOGI(TAG, "Wifi not connected, skipping HTTP log");
-            }
         }
 
         vTaskDelay(pdMS_TO_TICKS(100));
