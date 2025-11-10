@@ -1,6 +1,7 @@
 #pragma once
 #include <memory>
 #include <mutex>
+#include <thread>
 
 #include "driver/i2c_master.h"
 #include "esp_err.h"
@@ -20,7 +21,6 @@ class BME280Manager
 {
 public:
     BME280Manager(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency, i2c_port_t i2c_bus);
-    ~BME280Manager();
     BME280Manager(const BME280Manager&) = delete;
     BME280Manager& operator=(const BME280Manager&) = delete;
     BME280Manager(BME280Manager&&) = delete;
@@ -52,10 +52,12 @@ private:
     std::unique_ptr<BME280::BME280> sensor_;
     bool initialized_ = false;
 
-    TaskHandle_t polling_task_ = nullptr;
+    //TaskHandle_t polling_task_ = nullptr;
+    std::jthread polling_task_;
     uint32_t polling_interval_ = 30'000;
     std::mutex latest_data_lock_;
     SensorData latest_data_;
 
-    static void pollingTaskFunction(void* bme280_manager);
+    //static void pollingTaskFunction(void* bme280_manager);
+    void pollingTaskFunction(std::stop_token token);
 };

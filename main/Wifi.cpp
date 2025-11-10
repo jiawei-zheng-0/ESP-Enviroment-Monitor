@@ -26,7 +26,6 @@ bool Wifi::isWifiConnected()
 void Wifi::wifiEventHandler(void* wifi_instance, esp_event_base_t event_base, int32_t event_id, void* event_data)
 {
     //auto wifi = static_cast<Wifi*>(arg);
-
     if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START)
     {
         esp_wifi_connect();
@@ -66,8 +65,10 @@ esp_err_t Wifi::init()
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, &Wifi::wifiEventHandler, this));
 
     wifi_config_t wifi_config = {};
-    strcpy((char *)wifi_config.sta.ssid, ssid_.c_str());
-    strcpy((char *)wifi_config.sta.password, password_.c_str());
+    strncpy((char*)wifi_config.sta.ssid, ssid_.c_str(), sizeof(wifi_config.sta.ssid) - 1);
+    wifi_config.sta.ssid[sizeof(wifi_config.sta.ssid) - 1] = '\0';
+    strncpy((char*)wifi_config.sta.password, password_.c_str(), sizeof(wifi_config.sta.password) - 1);
+    wifi_config.sta.password[sizeof(wifi_config.sta.password) - 1] = '\0';
 
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));

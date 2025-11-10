@@ -1,5 +1,8 @@
+#include <chrono>
+
 #include "BME280Manager.hpp"
 #include "esp_log.h"
+#include "esp_pthread.h"
 
 static constexpr const char* TAG = "BME280Manager";
 
@@ -14,11 +17,6 @@ BME280Manager::BME280Manager(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t fr
     }
     initialized_ = true;
     ESP_LOGI(TAG, "I2C bus initialized");
-}
-
-BME280Manager::~BME280Manager()
-{
-    stopBackgroundPolling();
 }
 
 esp_err_t BME280Manager::init()
@@ -60,10 +58,16 @@ bool BME280Manager::isInitialized() const
     return initialized_ && sensor_ && sensor_->isInitialized();
 }
 
+SensorData BME280Manager::getLatestData()
+{
+    std::lock_guard<std::mutex> lock(latest_data_lock_);
+    return latest_data_;
+}
+
 void BME280Manager::setPollingInterval(uint32_t interval_ms)
 {
     // Forbid setting interval while polling task in ongoing to avoid data races
-    if (polling_task_)
+    if (polling_task_.joinable())
     {
         ESP_LOGW(TAG, "Unable to set Polling Interval! Stop polling task first");
     }
@@ -73,47 +77,64 @@ void BME280Manager::setPollingInterval(uint32_t interval_ms)
 
 void BME280Manager::startBackgroundPolling()
 {
-    if (!initialized_ || polling_task_ != nullptr)
+    if (!initialized_ || polling_task_.joinable())
     {
         return;
     }
 
-    auto ret = xTaskCreate(pollingTaskFunction, "BME280_BG", 4096, this, 5, &polling_task_);
+    auto cfg = esp_pthread_get_default_config();
+    cfg.thread_name = "BME280_BG";
+    cfg.prio = 5;
+    esp_pthread_set_cfg(&cfg);
+
+    polling_task_ = std::jthread([this](std::stop_token token)
+    {
+        this->pollingTaskFunction(token);
+    });
+
+    /* auto ret = xTaskCreate(pollingTaskFunction, "BME280_BG", 4096, this, 5, &polling_task_);
     if (ret != pdPASS)
     {
         ESP_LOGE(TAG, "Failed to create background polling task");
         return;
-    }
+    } */
     ESP_LOGI(TAG, "Started background polling");
 }
 
 void BME280Manager::stopBackgroundPolling()
 {
-    if (polling_task_)
+    /* if (polling_task_)
     {
         vTaskDelete(polling_task_);
         polling_task_ = nullptr;
+        ESP_LOGI(TAG, "Stopped background polling");
+    } */
+
+    if (polling_task_.joinable()) {
+        polling_task_.request_stop();
+        polling_task_.join();
         ESP_LOGI(TAG, "Stopped background polling");
     }
 }
 
 SensorData BME280Manager::readCurrentData()
 {
-    SensorData data{};
+    using namespace std::chrono_literals;
 
     if (!initialized_ || !sensor_)
     {
-        data.valid = false;
-        return data;
+        return SensorData{};
     }
 
     sensor_->setMode(BME280::Mode::FORCED_MODE);
     while (sensor_->isMesuring())
     {
-        vTaskDelay(pdMS_TO_TICKS(10));
+        //vTaskDelay(pdMS_TO_TICKS(10));
+        std::this_thread::sleep_for(10ms);
     }
 
     // Read fresh data from sensor
+    SensorData data{};
     data.temperature = sensor_->compensationTempDouble();
     data.humidity = sensor_->compensationHumDouble();
     data.pressure = sensor_->compensationPressDouble();
@@ -125,8 +146,45 @@ SensorData BME280Manager::readCurrentData()
     return data;
 }
 
-void BME280Manager::pollingTaskFunction(void *bme280_manager)
+void BME280Manager::pollingTaskFunction(std::stop_token token)
 {
+    using namespace std::chrono_literals;
+    ESP_LOGI(TAG, "Background polling started");
+
+    while (!token.stop_requested())
+    {
+        if (initialized_ && sensor_)
+        {
+            sensor_->setMode(BME280::Mode::FORCED_MODE);
+            while (sensor_->isMesuring())
+            {
+                std::this_thread::sleep_for(10ms);
+            }
+
+            //Read sensor data to intermediate struct to avoid holding mutex for too long
+            SensorData new_data;
+            new_data.temperature = sensor_->compensationTempDouble();
+            new_data.humidity = sensor_->compensationHumDouble();
+            new_data.pressure = sensor_->compensationPressDouble();
+            new_data.valid = true;
+
+            {
+                std::lock_guard<std::mutex> lock(latest_data_lock_);
+                latest_data_ = new_data;
+            }
+            ESP_LOGI("BME280 Background Polling", "T=%.1fC, H=%.1f%%, P=%.0fhPa",
+                    new_data.temperature,
+                    new_data.humidity,
+                    new_data.pressure / 100.0f);
+        }
+
+        std::this_thread::sleep_for(std::chrono::milliseconds(polling_interval_));
+    }
+}
+
+/* void BME280Manager::pollingTaskFunction(void *bme280_manager)
+{
+    using namespace std::chrono_literals;
     auto manager = static_cast<BME280Manager*>(bme280_manager);
     ESP_LOGI(TAG, "Background polling started");
 
@@ -159,10 +217,4 @@ void BME280Manager::pollingTaskFunction(void *bme280_manager)
 
         vTaskDelay(pdMS_TO_TICKS(manager->polling_interval_));
     }
-}
-
-SensorData BME280Manager::getLatestData()
-{
-    std::lock_guard<std::mutex> lock(latest_data_lock_);
-    return latest_data_;
-}
+} */

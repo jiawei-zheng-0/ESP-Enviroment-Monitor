@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <thread>
+#include <chrono>
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -69,6 +71,8 @@ SensorData readSensor(BME280Manager& bme_manager, SensorReadType read_type)
 
 extern "C" void app_main(void)
 {
+    using namespace std::chrono_literals;
+
     ESP_LOGI(TAG, "Starting..");
 
     ESP_LOGI(TAG, "Creating Components...");
@@ -120,6 +124,7 @@ extern "C" void app_main(void)
             last_polling_update_ms = current_time_ms;
         }
 
-        vTaskDelay(pdMS_TO_TICKS(100));
+        //vTaskDelay(pdMS_TO_TICKS(100));
+        std::this_thread::sleep_for(100ms);
     }
 }
