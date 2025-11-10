@@ -7,14 +7,14 @@
 class LEDManager
 {
 public:
-    LEDManager() = default;
+    LEDManager(gpio_num_t led_pin);
     ~LEDManager();
     LEDManager(const LEDManager&) = delete;
     LEDManager& operator=(const LEDManager&) = delete;
     LEDManager(LEDManager&&) = delete;
     LEDManager& operator=(LEDManager&&) = delete;
 
-    esp_err_t init(gpio_num_t led_pin);
+    esp_err_t init();
 
     void setTemperatureThresholds(float min_temp, float max_temp);
     void setHumidityThresholds(float min_humidity, float max_humidity);

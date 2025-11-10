@@ -3,6 +3,19 @@
 
 static constexpr const char* TAG = "LedManager";
 
+LEDManager::LEDManager(gpio_num_t led_pin) :
+                        led_pin_{led_pin}
+{
+    auto ret = init();
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to initialize LEDManager: %s", esp_err_to_name(ret));
+        return;
+    }
+    initialized_ = true;
+    ESP_LOGI(TAG, "LEDManager initialized");
+}
+
 LEDManager::~LEDManager()
 {
     if (initialized_)
@@ -11,16 +24,14 @@ LEDManager::~LEDManager()
     }
 }
 
-esp_err_t LEDManager::init(gpio_num_t led_pin)
+esp_err_t LEDManager::init()
 {
-    ESP_LOGI(TAG, "Initializing LED on GPIO%d", led_pin);
-
-    led_pin_ = led_pin;
+    ESP_LOGI(TAG, "Initializing LED on GPIO%d", led_pin_);
 
     gpio_config_t io_conf{};
     io_conf.intr_type = GPIO_INTR_DISABLE;
     io_conf.mode = GPIO_MODE_OUTPUT;
-    io_conf.pin_bit_mask = 1 << led_pin;
+    io_conf.pin_bit_mask = 1 << led_pin_;
     io_conf.pull_down_en = GPIO_PULLDOWN_DISABLE;
     io_conf.pull_up_en = GPIO_PULLUP_DISABLE;
 

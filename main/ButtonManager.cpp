@@ -4,6 +4,19 @@
 
 static constexpr const char* TAG = "ButtonManager";
 
+ButtonManager::ButtonManager(gpio_num_t button_pin) :
+                                button_pin_{button_pin}
+{
+    auto ret = init();
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to initialize ButtonManager: %s", esp_err_to_name(ret));
+        return;
+    }
+    initialized_ = true;
+    ESP_LOGI(TAG, "ButtonManager initialized");
+}
+
 ButtonManager::~ButtonManager()
 {
     if (initialized_)
@@ -12,16 +25,16 @@ ButtonManager::~ButtonManager()
     }
 }
 
-esp_err_t ButtonManager::init(gpio_num_t button_pin)
+esp_err_t ButtonManager::init()
 {
-    ESP_LOGI(TAG, "Initializing button on GPIO%d", button_pin);
+    ESP_LOGI(TAG, "Initializing button on GPIO%d", button_pin_);
 
     button_config_t button_config{};
     button_config.long_press_time = 1000; // 1 sec long press
     button_config.short_press_time = 50;  // 50ms debounce short press
 
     button_gpio_config_t gpio_config{};
-    gpio_config.gpio_num = button_pin;
+    gpio_config.gpio_num = button_pin_;
     gpio_config.active_level = 0;
     gpio_config.enable_power_save = false;
     gpio_config.disable_pull = false;

@@ -54,29 +54,15 @@ enum class SensorReadType
 
 static constexpr const char* TAG = "MAIN_APP";
 
-// Read data from sensor and update display and LED
-SensorData readSensor(BME280Manager& bme_manager, DisplayManager& display_manager, LEDManager& led_manager, SensorReadType read_type)
+// Read data from sensor
+SensorData readSensor(BME280Manager& bme_manager, SensorReadType read_type)
 {
-    if (!bme_manager.isInitialized())
-    {
-        return SensorData{};
-    }
-
     SensorData new_data = (read_type == SensorReadType::READ_POLLING_DATA)
                             ? bme_manager.getLatestData() 
                             : bme_manager.readCurrentData();
     if (!new_data.valid)
     {
         return new_data;
-    }
-
-    if (display_manager.isInitialized())
-    {
-        display_manager.displaySensorData(new_data);
-    }
-    if (led_manager.isInitialized())
-    {
-        led_manager.updateLed(new_data);
     }
     return new_data;
 }
@@ -96,36 +82,18 @@ extern "C" void app_main(void)
 
     HttpLogger http_logger{SERVER_URL};
 
-    ButtonManager button_manager;
-    LEDManager led_manager;
+    ButtonManager button_manager{BUTTON_PIN};
 
-    // Initialize button
-    auto ret = button_manager.init(BUTTON_PIN);
-    if (ret == ESP_OK)
-    {
-        ESP_LOGI(TAG, "Button Manager setup completed successfully!");
-    }
-    else
-    {
-        ESP_LOGE(TAG, "Button Manager initialization failed, continuing without button...");
-    }
+    LEDManager led_manager{LED_PIN};
+    led_manager.setTemperatureThresholds(MIN_TEMPERATURE, MAX_TEMPERATURE);
+    led_manager.setHumidityThresholds(MIN_HUMIDITY, MAX_HUMIDITY);
 
-    // Initialize LED manager
-    ret = led_manager.init(LED_PIN);
-    if (ret == ESP_OK)
-    {
-        led_manager.setTemperatureThresholds(MIN_TEMPERATURE, MAX_TEMPERATURE);
-        led_manager.setHumidityThresholds(MIN_HUMIDITY, MAX_HUMIDITY);
-        ESP_LOGI(TAG, "LED Manager setup completed successfully!");
-    }
-    else
-    {
-        ESP_LOGE(TAG, "LED Manager initialization failed, continuing without LED...");
-    }
-
-    uint64_t last_polling_update_time = 0;
     ESP_LOGI(TAG, "System ready!");
-    readSensor(bme_manager, display_manager, led_manager, SensorReadType::READ_INSTANT_DATA);
+    auto data = readSensor(bme_manager, SensorReadType::READ_INSTANT_DATA);
+    display_manager.displaySensorData(data);
+    led_manager.updateLed(data);
+
+    uint64_t last_polling_update_ms = 0;
 
     // Main application loop
     while (true)
@@ -136,14 +104,18 @@ extern "C" void app_main(void)
         // Check for button press for instant reading
         if (button_manager.getButtonPress() == ButtonEvent::BUTTON_PRESSED)
         {
-            new_data = readSensor(bme_manager, display_manager, led_manager, SensorReadType::READ_INSTANT_DATA);
+            new_data = readSensor(bme_manager, SensorReadType::READ_INSTANT_DATA);
+            display_manager.displaySensorData(new_data);
+            led_manager.updateLed(new_data);
         }
 
         // Automatic background display update
-        if (current_time_ms - last_polling_update_time >= SENSOR_POLL_INTERVAL_MS)
+        if (current_time_ms - last_polling_update_ms >= SENSOR_POLL_INTERVAL_MS)
         {
-            new_data = readSensor(bme_manager, display_manager, led_manager, SensorReadType::READ_POLLING_DATA);
-            last_polling_update_time = current_time_ms;
+            new_data = readSensor(bme_manager, SensorReadType::READ_POLLING_DATA);
+            display_manager.displaySensorData(new_data);
+            led_manager.updateLed(new_data);
+            last_polling_update_ms = current_time_ms;
         }
 
         // Send HTTP POST if new sensor data was received
