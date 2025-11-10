@@ -3,19 +3,31 @@
 
 static constexpr const char* TAG = "BME280Manager";
 
+BME280Manager::BME280Manager(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency, i2c_port_t i2c_bus)
+                                : sda_pin_{sda_pin}, scl_pin_{scl_pin}, frequency_{frequency}, i2c_bus_port_{i2c_bus}
+{
+    auto ret = init();
+    if (ret != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to initialize BME280Manager: %s", esp_err_to_name(ret));
+        return;
+    }
+    ESP_LOGI(TAG, "I2C bus initialized");
+}
+
 BME280Manager::~BME280Manager()
 {
     stopBackgroundPolling();
 }
 
-esp_err_t BME280Manager::init(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency, i2c_port_t i2c_bus)
+esp_err_t BME280Manager::init()
 {
-    ESP_LOGI(TAG, "Initializing I2C bus SDA pin: %d, SCL pin: %d, Freq: %lu, I2C Bus %d", sda_pin, scl_pin, frequency, i2c_bus);
+    ESP_LOGI(TAG, "Initializing I2C bus SDA pin: %d, SCL pin: %d, Freq: %lu, I2C Bus %d", sda_pin_, scl_pin_, frequency_, i2c_bus_port_);
 
     i2c_master_bus_config_t i2c_config{};
-    i2c_config.i2c_port = i2c_bus;
-    i2c_config.sda_io_num = sda_pin;
-    i2c_config.scl_io_num = scl_pin;
+    i2c_config.i2c_port = i2c_bus_port_;
+    i2c_config.sda_io_num = sda_pin_;
+    i2c_config.scl_io_num = scl_pin_;
     i2c_config.clk_source = I2C_CLK_SRC_DEFAULT;
     i2c_config.glitch_ignore_cnt = 7;
     i2c_config.flags.enable_internal_pullup = true;
@@ -26,9 +38,8 @@ esp_err_t BME280Manager::init(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t f
         ESP_LOGE(TAG, "Failed to initialize I2C bus: %s", esp_err_to_name(ret));
         return ret;
     }
-    ESP_LOGI(TAG, "I2C bus initialized");
 
-    i2c_bus_ = std::make_unique<BME280::I2CBus>(bus_handle_, frequency);
+    i2c_bus_ = std::make_unique<BME280::I2CBus>(bus_handle_, frequency_);
     sensor_ = std::make_unique<BME280::BME280>(*i2c_bus_);
 
     if (!sensor_ || !sensor_->isInitialized())
@@ -41,7 +52,6 @@ esp_err_t BME280Manager::init(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t f
     sensor_->setOversmplingPress(BME280::Oversampling::OVERSAMPLING_16X);
     sensor_->setOversmplingHum(BME280::Oversampling::OVERSAMPLING_16X);
     initialized_ = true;
-    ESP_LOGI(TAG, "BME280 sensor initialized");
     return ESP_OK;
 }
 
@@ -52,6 +62,11 @@ bool BME280Manager::isInitialized() const
 
 void BME280Manager::setPollingInterval(uint32_t interval_ms)
 {
+    // Forbid setting interval while polling task in ongoing to avoid data races
+    if (polling_task_)
+    {
+        ESP_LOGW(TAG, "Unable to set Polling Interval! Stop polling task first");
+    }
     polling_interval_ = interval_ms;
     ESP_LOGI(TAG, "Setting background polling interval to %u", interval_ms);
 }
@@ -125,12 +140,13 @@ void BME280Manager::pollingTaskFunction(void *bme280_manager)
                 vTaskDelay(pdMS_TO_TICKS(10));
             }
 
-            //Read sensor data
+            //Read sensor data to intermediate struct to avoid holding mutex for too long
             SensorData new_data;
             new_data.temperature = manager->sensor_->compensationTempDouble();
             new_data.humidity = manager->sensor_->compensationHumDouble();
             new_data.pressure = manager->sensor_->compensationPressDouble();
             new_data.valid = true;
+
             {
                 std::lock_guard<std::mutex> lock(manager->latest_data_lock_);
                 manager->latest_data_ = new_data;

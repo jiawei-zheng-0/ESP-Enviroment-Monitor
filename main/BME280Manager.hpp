@@ -19,14 +19,14 @@ struct SensorData
 class BME280Manager
 {
 public:
-    BME280Manager() = default;
+    BME280Manager(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency, i2c_port_t i2c_bus);
     ~BME280Manager();
     BME280Manager(const BME280Manager&) = delete;
     BME280Manager& operator=(const BME280Manager&) = delete;
     BME280Manager(BME280Manager&&) = delete;
     BME280Manager& operator=(BME280Manager&&) = delete;
 
-    esp_err_t init(gpio_num_t sda_pin, gpio_num_t scl_pin, uint32_t frequency, i2c_port_t i2c_bus);
+    esp_err_t init();
 
     bool isInitialized() const;
     BME280::BME280& getSensor() const { return *sensor_; }
@@ -43,6 +43,10 @@ public:
     SensorData readCurrentData();
 
 private:
+    gpio_num_t sda_pin_ = GPIO_NUM_21;
+    gpio_num_t scl_pin_ = GPIO_NUM_22;
+    uint32_t frequency_ = 30'000;
+    i2c_port_t i2c_bus_port_ = I2C_NUM_1;
     i2c_master_bus_handle_t bus_handle_ = nullptr;
     std::unique_ptr<BME280::I2CBus> i2c_bus_;
     std::unique_ptr<BME280::BME280> sensor_;

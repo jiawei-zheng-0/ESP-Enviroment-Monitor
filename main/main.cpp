@@ -87,28 +87,18 @@ extern "C" void app_main(void)
 
     ESP_LOGI(TAG, "Creating Components...");
     Wifi wifi{WIFI_SSID, WIFI_PASSWORD};
-    BME280Manager bme_manager;
+
+    BME280Manager bme_manager{BME280_SDA_PIN, BME280_SCL_PIN, I2C_FREQUENCY, BME280_I2C_BUS};
+    bme_manager.setPollingInterval(SENSOR_POLL_INTERVAL_MS);
+    bme_manager.startBackgroundPolling();
+
     DisplayManager display_manager;
     HttpLogger http_logger;
     ButtonManager button_manager;
     LEDManager led_manager;
 
-    
-    // Initialize BME280 sensor
-    auto ret = bme_manager.init(BME280_SDA_PIN, BME280_SCL_PIN, I2C_FREQUENCY, BME280_I2C_BUS);
-    if (ret == ESP_OK)
-    {
-        ESP_LOGI(TAG, "BME280 setup completed successfully!");
-        bme_manager.setPollingInterval(SENSOR_POLL_INTERVAL_MS);
-        bme_manager.startBackgroundPolling();
-    }
-    else
-    {
-        ESP_LOGE(TAG, "BME280 initialization failed");
-    }
-
     // Initialize display
-    ret = display_manager.init(DISPLAY_SDA_PIN, DISPLAY_SCL_PIN, I2C_FREQUENCY);
+    auto ret = display_manager.init(DISPLAY_SDA_PIN, DISPLAY_SCL_PIN, I2C_FREQUENCY);
     if (ret == ESP_OK)
     {
         ESP_LOGI(TAG, "Display setup completed successfully!");
